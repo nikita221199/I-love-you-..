@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Для Алины — Светящийся букет ✨</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #03040a;
+    font-family: 'SF Mono', 'Courier New', monospace;
+    user-select: none;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: radial-gradient(circle at 50% 45%, #160c24 0%, #03040a 85%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    transition: opacity 0.9s ease, visibility 0.9s;
+  }
+  #splash.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .splash-tag {
+    color: #fda4af;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    opacity: 0.85;
+  }
+  .splash-title {
+    color: #fff1f2;
+    font-size: clamp(32px, 8.5vw, 50px);
+    font-weight: 700;
+    text-shadow: 0 0 28px rgba(244, 63, 94, 0.65);
+    margin-bottom: 30px;
+  }
+  .open-btn {
+    padding: 16px 42px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, #f43f5e 0%, #fb7185 50%, #e11d48 100%);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 0 32px rgba(244, 63, 94, 0.6);
+  }
+  .open-btn:active {
+    transform: scale(0.95);
+  }
+
+  .footer-note {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    width: min(92vw, 440px);
+    padding: 15px 20px;
+    border-radius: 18px;
+    background: rgba(10, 6, 18, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(251, 113, 133, 0.32);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+    text-align: center;
+    opacity: 0;
+    transition: opacity 1.2s ease 0.3s;
+    pointer-events: none;
+  }
+  .footer-note.show {
+    opacity: 1;
+  }
+  .note-title {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 5px;
+    text-shadow: 0 0 14px rgba(244, 63, 94, 0.8);
+  }
+  .note-sub {
+    color: #e2e8f0;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .snd-btn {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 30;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    background: rgba(10, 6, 18, 0.65);
+    color: #fda4af;
+    font-size: 16px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-tag">// digital_bouquet.py</div>
+  <div class="splash-title">Для Алины 🌹</div>
+  <button class="open-btn" id="startBtn">Открыть букет</button>
+</div>
+
+<button class="snd-btn" id="sndBtn">🔊</button>
+
+<div class="footer-note" id="note">
+  <div class="note-title">Алина, люблю тебя! ❤️</div>
+  <div class="note-sub">Цветы из кода, которые никогда не завянут — для самой прекрасной.</div>
+</div>
+
+<audio id="music" src="song.mp3.mp3" loop preload="auto"></audio>
+<canvas id="art"></canvas>
+
+<script>
+const canvas = document.getElementById('art');
+const ctx = canvas.getContext('2d');
+const splash = document.getElementById('splash');
+const startBtn = document.getElementById('startBtn');
+const note = document.getElementById('note');
+const music = document.getElementById('music');
+const sndBtn = document.getElementById('sndBtn');
+
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+startBtn.addEventListener('click', () => {
+  splash.classList.add('hide');
+  note.classList.add('show');
+  music.play().catch(() => {});
+});
+
+sndBtn.addEventListener('click', () => {
+  if (music.paused) {
+    music.play();
+    sndBtn.textContent = '🔊';
+  } else {
+    music.pause();
+    sndBtn.textContent = '🔇';
+  }
+});
+
+// Частицы светящейся пыльцы и лепестков вокруг букета
+const sparks = Array.from({ length: 65 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: 1 + Math.random() * 2.2,
+  vy: 0.15 + Math.random() * 0.45,
+  phase: Math.random() * Math.PI * 2,
+  pink: Math.random() > 0.45
+}));
+
+// Функция отрисовки светящегося листа с прожилками и символами кода
+function drawLeaf(x, y, angle, len, wid, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle + Math.sin(t * 1.5 + x * 0.01) * 0.04);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, -len);
+  grad.addColorStop(0, 'rgba(6, 78, 59, 0.85)');
+  grad.addColorStop(0.6, 'rgba(16, 185, 129, 0.65)');
+  grad.addColorStop(1, 'rgba(110, 231, 183, 0.9)');
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-wid, -len * 0.35, -wid * 0.8, -len * 0.8, 0, -len);
+  ctx.bezierCurveTo(wid * 0.8, -len * 0.8, wid, -len * 0.35, 0, 0);
+  ctx.closePath();
+
+  ctx.fillStyle = grad;
+  ctx.shadowColor = '#10b981';
+  ctx.shadowBlur = 14;
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.85)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Центральная прожилка и микросимволы внутри листа
+  ctx.beginPath();
+  ctx.moveTo(0, -4);
+  ctx.lineTo(0, -len * 0.88);
+  ctx.strokeStyle = 'rgba(209, 250, 229, 0.6)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(236, 253, 245, 0.7)';
+  ctx.font = '700 8px monospace';
+  ctx.textAlign = 'center';
+  const codeWord = 'LEAF*';
+  for (let i = 1; i <= 4; i++) {
+    ctx.fillText(codeWord[i % codeWord.length], 0, -len * (i * 0.18));
+  }
+
+  ctx.restore();
+}
+
+// Функция отрисовки светящейся 3D-розы со спиральными лепестками и текстурой кода
+function drawRose(x, y, radius, t, phase) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pulse = 1 + 0.03 * Math.sin(t * 2.5 + phase);
+  ctx.scale(pulse, pulse);
+
+  // Ореол вокруг бутона
+  const aura = ctx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius * 1.45);
+  aura.addColorStop(0, 'rgba(244, 63, 94, 0.45)');
+  aura.addColorStop(0.6, 'rgba(225, 29, 72, 0.14)');
+  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Слои лепестков от внешних к сердцевине
+  const rings = [
+    { count: 7, dist: radius * 0.52, rx: radius * 0.56, ry: radius * 0.46, c1: '#881337', c2: '#fb7185', rim: '#fecdd3' },
+    { count: 6, dist: radius * 0.36, rx: radius * 0.44, ry: radius * 0.36, c1: '#9f1239', c2: '#f43f5e', rim: '#ffe4e6' },
+    { count: 5, dist: radius * 0.21, rx: radius * 0.31, ry: radius * 0.26, c1: '#be123c', c2: '#fda4af', rim: '#ffffff' },
+    { count: 4, dist: radius * 0.09, rx: radius * 0.18, ry: radius * 0.15, c1: '#e11d48', c2: '#ffe4e6', rim: '#ffffff' }
+  ];
+
+  rings.forEach((ring, rIdx) => {
+    for (let i = 0; i < ring.count; i++) {
+      const ang = (i / ring.count) * Math.PI * 2 + rIdx * 0.55 + Math.sin(t * 0.8 + phase) * 0.08;
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.translate(0, -ring.dist);
+
+      const pGrad = ctx.createRadialGradient(0, ring.ry * 0.2, 2, 0, -ring.ry * 0.2, ring.ry * 1.1);
+      pGrad.addColorStop(0, ring.c1);
+      pGrad.addColorStop(0.75, ring.c2);
+      pGrad.addColorStop(1, ring.rim);
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, ring.rx, ring.ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = pGrad;
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+
+      // Светящаяся кромка лепестка
+      ctx.strokeStyle = ring.rim;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Микротекст «ALINA / ROSE / LOVE» по краю внешних лепестков
+      if (rIdx <= 1) {
+        ctx.fillStyle = 'rgba(255, 241, 242, 0.82)';
+        ctx.font = '700 7px monospace';
+        ctx.textAlign = 'center';
+        const label = (i + rIdx) % 2 === 0 ? 'ALINA' : 'LOVE';
+        ctx.fillText(label, 0, -ring.ry * 0.45);
+      }
+
+      ctx.restore();
+    }
+  });
+
+  ctx.restore();
+}
+
+// Функция отрисовки светящейся белой лилии (как в ролике автора)
+function drawLily(x, y, radius, rot, t, phase) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot + Math.sin(t * 1.4 + phase) * 0.05);
+
+  const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, radius * 1.3);
+  aura.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
+  aura.addColorStop(0.5, 'rgba(186, 230, 253, 0.2)');
+  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 1.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  const petals = 6;
+  for (let i = 0; i < petals; i++) {
+    ctx.save();
+    ctx.rotate((i / petals) * Math.PI * 2);
+
+    const grad = ctx.createLinearGradient(0, 0, 0, -radius);
+    grad.addColorStop(0, 'rgba(253, 224, 71, 0.85)');
+    grad.addColorStop(0.3, 'rgba(224, 242, 254, 0.9)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0.98)');
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-radius * 0.34, -radius * 0.5, 0, -radius);
+    ctx.quadraticCurveTo(radius * 0.34, -radius * 0.5, 0, 0);
+    ctx.fillStyle = grad;
+    ctx.shadowColor = '#bae6fd';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Надпись LILY внутри лепестка
+    ctx.fillStyle = 'rgba(14, 116, 144, 0.75)';
+    ctx.font = '700 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('LILY', 0, -radius * 0.52);
+
+    ctx.restore();
+  }
+
+  // Тычинки в центре лилии
+  for (let s = 0; s < 5; s++) {
+    const a = (s / 5) * Math.PI * 2 + 0.3;
+    const sx = Math.cos(a) * radius * 0.28;
+    const sy = Math.sin(a) * radius * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(sx, sy);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// Полупрозрачная обёртка букета из светящегося кода и атласная лента
+function drawWrappingAndRibbon(cx, baseY, scale, t) {
+  ctx.save();
+
+  // Конус прозрачной упаковочной бумаги за цветами
+  const paperGrad = ctx.createLinearGradient(cx, baseY - scale * 0.95, cx, baseY + scale * 0.55);
+  paperGrad.addColorStop(0, 'rgba(148, 163, 184, 0.06)');
+  paperGrad.addColorStop(0.5, 'rgba(226, 232, 240, 0.14)');
+  paperGrad.addColorStop(1, 'rgba(148, 163, 184, 0.04)');
+
+  ctx.beginPath();
+  ctx.moveTo(cx - scale * 0.72, baseY - scale * 0.62);
+  ctx.lineTo(cx, baseY - scale * 0.98);
+  ctx.lineTo(cx + scale * 0.72, baseY - scale * 0.62);
+  ctx.lineTo(cx + scale * 0.22, baseY + scale * 0.45);
+  ctx.lineTo(cx - scale * 0.22, baseY + scale * 0.45);
+  ctx.closePath();
+  ctx.fillStyle = paperGrad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Стебли, сходящиеся к перевязке
+  const stemEnds = [-0.36, -0.18, 0, 0.18, 0.36];
+  stemEnds.forEach((sx, idx) => {
+    ctx.beginPath();
+    ctx.moveTo(cx + sx * scale, baseY - scale * 0.42);
+    ctx.quadraticCurveTo(cx + sx * scale * 0.3, baseY + scale * 0.05, cx - sx * scale * 0.22, baseY + scale * 0.48);
+    ctx.strokeStyle = idx % 2 === 0 ? '#10b981' : '#34d399';
+    ctx.lineWidth = 3.2;
+    ctx.shadowColor = '#10b981';
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+  });
+
+  // Светящийся атласный бант в месте перевязки
+  const knotY = baseY + scale * 0.16;
+  ctx.shadowColor = '#fb7185';
+  ctx.shadowBlur = 16;
+
+  // Ленты вниз
+  ctx.strokeStyle = '#fda4af';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx, knotY);
+  ctx.quadraticCurveTo(cx - scale * 0.14, knotY + scale * 0.22, cx - scale * 0.22, knotY + scale * 0.36);
+  ctx.moveTo(cx, knotY);
+  ctx.quadraticCurveTo(cx + scale * 0.14, knotY + scale * 0.22, cx + scale * 0.22, knotY + scale * 0.36);
+  ctx.stroke();
+
+  // Петли банта
+  ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+  ctx.strokeStyle = '#ffe4e6';
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.ellipse(cx - scale * 0.16, knotY - 2, scale * 0.15, scale * 0.075, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(cx + scale * 0.16, knotY - 2, scale * 0.15, scale * 0.075, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Узел банта
+  ctx.beginPath();
+  ctx.arc(cx, knotY, scale * 0.048, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffe4e6';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function render(now) {
+  const t = now * 0.001;
+
+  ctx.fillStyle = '#03040a';
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W * 0.5;
+  const cy = H * 0.45;
+  const scale = Math.min(W * 0.46, H * 0.38);
+
+  // Мягкое фоновое сияние за букетом
+  const bgGlow = ctx.createRadialGradient(cx, cy - scale * 0.25, 10, cx, cy, scale * 1.45);
+  bgGlow.addColorStop(0, 'rgba(244, 63, 94, 0.16)');
+  bgGlow.addColorStop(0.5, 'rgba(16, 185, 129, 0.06)');
+  bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = bgGlow;
+  ctx.fillRect(0, 0, W, H);
+
+  // 1. Упаковка, стебли и бант
+  drawWrappingAndRibbon(cx, cy, scale, t);
+
+  // 2. Изумрудные листья вокруг букета
+  drawLeaf(cx - scale * 0.34, cy - scale * 0.28, -0.75, scale * 0.44, scale * 0.14, t);
+  drawLeaf(cx + scale * 0.34, cy - scale * 0.28,  0.75, scale * 0.44, scale * 0.14, t);
+  drawLeaf(cx - scale * 0.44, cy - scale * 0.46, -1.05, scale * 0.38, scale * 0.12, t);
+  drawLeaf(cx + scale * 0.44, cy - scale * 0.46,  1.05, scale * 0.38, scale * 0.12, t);
+  drawLeaf(cx,                cy - scale * 0.62,  0.02, scale * 0.42, scale * 0.13, t);
+
+  // 3. Белые светящиеся лилии по бокам и сверху
+  drawLily(cx - scale * 0.38, cy - scale * 0.48, scale * 0.23, -0.35, t, 0.5);
+  drawLily(cx + scale * 0.38, cy - scale * 0.48, scale * 0.23,  0.35, t, 1.8);
+  drawLily(cx,                cy - scale * 0.68, scale * 0.22,  0.0,  t, 3.1);
+
+  // 4. Крупные светящиеся 3D-розы в центре букета
+  drawRose(cx - scale * 0.22, cy - scale * 0.34, scale * 0.23, t, 0.0);
+  drawRose(cx + scale * 0.22, cy - scale * 0.34, scale * 0.23, t, 1.2);
+  drawRose(cx,                cy - scale * 0.48, scale * 0.25, t, 2.4);
+  drawRose(cx,                cy - scale * 0.24, scale * 0.24, t, 3.6);
+
+  // 5. Светящиеся искорки вокруг букета
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < sparks.length; i++) {
+    const s = sparks[i];
+    const sx = s.x * W + Math.sin(t * 1.2 + s.phase) * 14;
+    const sy = ((s.y - t * 0.04 * s.vy) % 1 + 1) % 1 * H;
+    const alpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.5 + s.phase));
+
+    ctx.fillStyle = s.pink
+      ? `rgba(251, 113, 133, ${alpha})`
+      : `rgba(167, 243, 208, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
